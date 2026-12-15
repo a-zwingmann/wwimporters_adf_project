@@ -137,157 +137,161 @@
 							{
 								"source": {
 									"name": "CustomerCategoryID",
-									"type": "String",
+									"type": "Int32",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "CustomerCategoryID",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Int32",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "BuyingGroupID",
-									"type": "String",
+									"type": "Int32",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "BuyingGroupID",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Int32",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "PrimaryContactPersonID",
-									"type": "String",
+									"type": "Int32",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "PrimaryContactPersonID",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Int32",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "AlternateContactPersonID",
-									"type": "String",
+									"type": "Int32",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "AlternateContactPersonID",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Int32",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "DeliveryMethodID",
-									"type": "String",
+									"type": "Int32",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "DeliveryMethodID",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Int32",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "DeliveryCityID",
-									"type": "String",
+									"type": "Int32",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "DeliveryCityID",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Int32",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "PostalCityID",
-									"type": "String",
+									"type": "Int32",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "PostalCityID",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Int32",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "CreditLimit",
-									"type": "String",
+									"type": "Decimal",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "CreditLimit",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Decimal",
+									"isNullable": true,
+									"scale": 18,
+									"precision": 38
 								}
 							},
 							{
 								"source": {
 									"name": "AccountOpenedDate",
-									"type": "String",
+									"type": "DateTime",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "AccountOpenedDate",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "DateTime",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "StandardDiscountPercentage",
-									"type": "String",
+									"type": "Decimal",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "StandardDiscountPercentage",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Decimal",
+									"isNullable": true,
+									"scale": 18,
+									"precision": 38
 								}
 							},
 							{
 								"source": {
 									"name": "IsStatementSent",
-									"type": "String",
+									"type": "Boolean",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "IsStatementSent",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Boolean",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "IsOnCreditHold",
-									"type": "String",
+									"type": "Boolean",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "IsOnCreditHold",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Boolean",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "PaymentDays",
-									"type": "String",
+									"type": "Int32",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "PaymentDays",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "Int32",
+									"isNullable": true
 								}
 							},
 							{
@@ -449,25 +453,25 @@
 							{
 								"source": {
 									"name": "ValidFrom",
-									"type": "String",
+									"type": "DateTime",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "ValidFrom",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "DateTime",
+									"isNullable": true
 								}
 							},
 							{
 								"source": {
 									"name": "ValidTo",
-									"type": "String",
+									"type": "DateTime",
 									"physicalType": "String"
 								},
 								"sink": {
 									"name": "ValidTo",
-									"type": "String",
-									"physicalType": "UTF8"
+									"type": "DateTime",
+									"isNullable": true
 								}
 							}
 						],
