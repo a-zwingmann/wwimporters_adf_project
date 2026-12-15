@@ -1,0 +1,27 @@
+{
+	"name": "SqlServer1",
+	"properties": {
+		"annotations": [],
+		"type": "SqlServer",
+		"typeProperties": {
+			"server": "ANNESURFACE",
+			"database": "WideWorldImporters",
+			"encrypt": "mandatory",
+			"trustServerCertificate": true,
+			"authenticationType": "SQL",
+			"userName": "adf_wwi_reader",
+			"password": {
+				"type": "AzureKeyVaultSecret",
+				"store": {
+					"referenceName": "kvwwiimportersdevgwc",
+					"type": "LinkedServiceReference"
+				},
+				"secretName": "sql-adf-wwi-reader-pwd"
+			}
+		},
+		"connectVia": {
+			"referenceName": "ir-selfhosted-annesurface",
+			"type": "IntegrationRuntimeReference"
+		}
+	}
+}
