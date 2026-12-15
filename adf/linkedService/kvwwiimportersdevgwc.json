@@ -1,0 +1,10 @@
+{
+	"name": "kvwwiimportersdevgwc",
+	"properties": {
+		"annotations": [],
+		"type": "AzureKeyVault",
+		"typeProperties": {
+			"baseUrl": "https://kv-wwimporters-dev-gwc.vault.azure.net/"
+		}
+	}
+}
