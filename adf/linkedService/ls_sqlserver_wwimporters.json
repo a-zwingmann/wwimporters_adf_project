@@ -20,7 +20,7 @@
 			}
 		},
 		"connectVia": {
-			"referenceName": "ir-selfhosted-annesurface",
+			"referenceName": "ir-selfhosted-local",
 			"type": "IntegrationRuntimeReference"
 		}
 	}
