@@ -25,7 +25,7 @@ EXEC @ReturnCode =  msdb.dbo.sp_add_job @job_name=N'data_load_simulation',
 		@owner_login_name=N'sa', @job_id = @jobId OUTPUT
 IF (@@ERROR <> 0 OR @ReturnCode <> 0) GOTO QuitWithRollback
 
-EXEC @ReturnCode = msdb.dbo.sp_add_jobstep @job_id=@jobId, @step_name=N'exec_PopulateDataToCurrentDate', 
+EXEC @ReturnCode = msdb.dbo.sp_add_jobstep @job_id=@jobId, @step_name=N'exec_DataLoadSimulation_GenerateDailyOrders', 
 		@step_id=1, 
 		@cmdexec_success_code=0, 
 		@on_success_action=1, 
@@ -35,12 +35,7 @@ EXEC @ReturnCode = msdb.dbo.sp_add_jobstep @job_id=@jobId, @step_name=N'exec_Pop
 		@retry_attempts=0, 
 		@retry_interval=0, 
 		@os_run_priority=0, @subsystem=N'TSQL', 
-		@command=N'EXECUTE DataLoadSimulation.PopulateDataToCurrentDate
-        @AverageNumberOfCustomerOrdersPerDay = 60,
-        @SaturdayPercentageOfNormalWorkDay = 50,
-        @SundayPercentageOfNormalWorkDay = 0,
-        @IsSilentMode = 1,
-        @AreDatesPrinted = 1;', 
+		@command=N'exec DataLoadSimulation.GenerateDailyOrders', 
 		@database_name=N'WideWorldImporters', 
 		@flags=0
 IF (@@ERROR <> 0 OR @ReturnCode <> 0) GOTO QuitWithRollback
