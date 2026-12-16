@@ -1,0 +1,14 @@
+{
+	"name": "ls_azuresql_wwimporters",
+	"properties": {
+		"annotations": [],
+		"type": "AzureSqlDatabase",
+		"typeProperties": {
+			"server": "sql-wwimporters-dev-gwc.database.windows.net",
+			"database": "wwimporters",
+			"encrypt": "mandatory",
+			"trustServerCertificate": false,
+			"authenticationType": "SystemAssignedManagedIdentity"
+		}
+	}
+}
