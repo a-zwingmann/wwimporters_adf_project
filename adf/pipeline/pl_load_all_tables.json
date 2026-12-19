@@ -17,7 +17,7 @@
 				"typeProperties": {
 					"source": {
 						"type": "AzureSqlSource",
-						"sqlReaderQuery": "SELECT \r\nSourceSchemaName\r\n, SourceTableName\r\nFROM control.LoadTable\r\nWHERE IsActive = 1;",
+						"sqlReaderQuery": "SELECT SourceSchemaName,\r\n       SourceTableName,\r\n       LoadTableID,\r\n       LoadType,\r\n       WatermarkColumnName,\r\n       CONVERT(varchar(27), COALESCE(WatermarkValue, '1900-01-01'), 121) AS WatermarkValue\r\nFROM   control.LoadTable\r\nWHERE  IsActive = 1;",
 						"queryTimeout": "02:00:00",
 						"partitionOption": "None"
 					},
@@ -45,6 +45,7 @@
 						"value": "@activity('lookup_active_tables').output.value",
 						"type": "Expression"
 					},
+					"isSequential": false,
 					"batchCount": 3,
 					"activities": [
 						{
@@ -63,7 +64,20 @@
 								"waitOnCompletion": true,
 								"parameters": {
 									"SchemaName": "@item().SourceSchemaName",
-									"TableName": "@item().SourceTableName"
+									"TableName": "@item().SourceTableName",
+									"LoadTableID": {
+										"value": "@item().LoadTableID",
+										"type": "Expression"
+									},
+									"LoadType": "@item().LoadType",
+									"WatermarkColumnName": {
+										"value": "@item().WatermarkColumnName",
+										"type": "Expression"
+									},
+									"WatermarkValue": {
+										"value": "@item().WatermarkValue",
+										"type": "Expression"
+									}
 								}
 							}
 						}
