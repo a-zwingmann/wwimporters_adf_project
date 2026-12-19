@@ -186,7 +186,10 @@
 									"type": "DatasetReference",
 									"parameters": {
 										"FolderPath": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
-										"FileName": "@concat(pipeline().parameters.SchemaName, '_', pipeline().parameters.TableName, '.csv')"
+										"FileName": {
+											"value": "@concat(\n    toLower(pipeline().parameters.SchemaName), '_',\n    toLower(pipeline().parameters.TableName), '_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)",
+											"type": "Expression"
+										}
 									}
 								}
 							]
