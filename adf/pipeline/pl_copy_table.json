@@ -3,76 +3,233 @@
 	"properties": {
 		"activities": [
 			{
-				"name": "copy_table_to_raw",
-				"type": "Copy",
+				"name": "if_incremental",
+				"type": "IfCondition",
 				"dependsOn": [],
-				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
-					"secureOutput": false,
-					"secureInput": false
-				},
 				"userProperties": [],
 				"typeProperties": {
-					"source": {
-						"type": "SqlServerSource",
-						"queryTimeout": "02:00:00",
-						"partitionOption": "None"
+					"expression": {
+						"value": "@equals(pipeline().parameters.LoadType, 'incremental')",
+						"type": "Expression"
 					},
-					"sink": {
-						"type": "DelimitedTextSink",
-						"storeSettings": {
-							"type": "AzureBlobFSWriteSettings"
+					"ifFalseActivities": [
+						{
+							"name": "copy_table_to_raw_copy",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "SqlServerSource",
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"sink": {
+									"type": "DelimitedTextSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "DelimitedTextWriteSettings",
+										"quoteAllText": true,
+										"fileExtension": ".txt"
+									}
+								},
+								"enableStaging": false,
+								"translator": {
+									"type": "TabularTranslator",
+									"typeConversion": true,
+									"typeConversionSettings": {
+										"allowDataTruncation": true,
+										"treatBooleanAsNumber": false
+									}
+								}
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_sqlserver_wwimporters_table",
+									"type": "DatasetReference",
+									"parameters": {
+										"SchemaName": {
+											"value": "@pipeline().parameters.SchemaName",
+											"type": "Expression"
+										},
+										"TableName": {
+											"value": "@pipeline().parameters.TableName",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_adls_raw_csv",
+									"type": "DatasetReference",
+									"parameters": {
+										"FolderPath": {
+											"value": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
+											"type": "Expression"
+										},
+										"FileName": {
+											"value": "@concat(pipeline().parameters.SchemaName, '_', pipeline().parameters.TableName, '.csv')\n",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					],
+					"ifTrueActivities": [
+						{
+							"name": "lookup_new_watermark",
+							"type": "Lookup",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "SqlServerSource",
+									"sqlReaderQuery": "@concat('SELECT CONVERT(varchar(27), MAX([', pipeline().parameters.WatermarkColumnName, ']), 121) AS NewWatermarkValue FROM [', pipeline().parameters.SchemaName, '].[', pipeline().parameters.TableName, '];')",
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"dataset": {
+									"referenceName": "ds_sqlserver_wwimporters_table",
+									"type": "DatasetReference",
+									"parameters": {
+										"SchemaName": "@pipeline().parameters.SchemaName",
+										"TableName": {
+											"value": "@pipeline().parameters.TableName",
+											"type": "Expression"
+										}
+									}
+								},
+								"firstRowOnly": true
+							}
 						},
-						"formatSettings": {
-							"type": "DelimitedTextWriteSettings",
-							"quoteAllText": true,
-							"fileExtension": ".txt"
-						}
-					},
-					"enableStaging": false,
-					"translator": {
-						"type": "TabularTranslator",
-						"typeConversion": true,
-						"typeConversionSettings": {
-							"allowDataTruncation": true,
-							"treatBooleanAsNumber": false
-						}
-					}
-				},
-				"inputs": [
-					{
-						"referenceName": "ds_sqlserver_wwimporters_table",
-						"type": "DatasetReference",
-						"parameters": {
-							"SchemaName": {
-								"value": "@pipeline().parameters.SchemaName",
-								"type": "Expression"
+						{
+							"name": "copy_incremental",
+							"type": "Copy",
+							"dependsOn": [
+								{
+									"activity": "lookup_new_watermark",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
 							},
-							"TableName": {
-								"value": "@pipeline().parameters.TableName",
-								"type": "Expression"
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "SqlServerSource",
+									"sqlReaderQuery": "@concat('SELECT * FROM [', pipeline().parameters.SchemaName, '].[', pipeline().parameters.TableName, '] WHERE [', pipeline().parameters.WatermarkColumnName, '] > ''', pipeline().parameters.WatermarkValue, ''' AND [', pipeline().parameters.WatermarkColumnName, '] <= ''', activity('lookup_new_watermark').output.firstRow.NewWatermarkValue, ''';')",
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"sink": {
+									"type": "DelimitedTextSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "DelimitedTextWriteSettings",
+										"quoteAllText": true,
+										"fileExtension": ".txt"
+									}
+								},
+								"enableStaging": false,
+								"translator": {
+									"type": "TabularTranslator",
+									"typeConversion": true,
+									"typeConversionSettings": {
+										"allowDataTruncation": true,
+										"treatBooleanAsNumber": false
+									}
+								}
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_sqlserver_wwimporters_table",
+									"type": "DatasetReference",
+									"parameters": {
+										"SchemaName": "@pipeline().parameters.SchemaName",
+										"TableName": {
+											"value": "@pipeline().parameters.TableName",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_adls_raw_csv",
+									"type": "DatasetReference",
+									"parameters": {
+										"FolderPath": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
+										"FileName": "@concat(pipeline().parameters.SchemaName, '_', pipeline().parameters.TableName, '.csv')"
+									}
+								}
+							]
+						},
+						{
+							"name": "set_watermark",
+							"type": "SqlServerStoredProcedure",
+							"dependsOn": [
+								{
+									"activity": "copy_incremental",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"storedProcedureName": "[control].[SetWatermark]",
+								"storedProcedureParameters": {
+									"LoadTableID": {
+										"value": "@pipeline().parameters.LoadTableID",
+										"type": "Int32"
+									},
+									"WatermarkValue": {
+										"value": "@activity('lookup_new_watermark').output.firstRow.NewWatermarkValue",
+										"type": "String"
+									}
+								}
+							},
+							"linkedServiceName": {
+								"referenceName": "ls_azuresql_wwimporters",
+								"type": "LinkedServiceReference"
 							}
 						}
-					}
-				],
-				"outputs": [
-					{
-						"referenceName": "ds_adls_raw_csv",
-						"type": "DatasetReference",
-						"parameters": {
-							"FolderPath": {
-								"value": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
-								"type": "Expression"
-							},
-							"FileName": {
-								"value": "@concat(pipeline().parameters.SchemaName, '_', pipeline().parameters.TableName, '.csv')\n",
-								"type": "Expression"
-							}
-						}
-					}
-				]
+					]
+				}
 			}
 		],
 		"parameters": {
