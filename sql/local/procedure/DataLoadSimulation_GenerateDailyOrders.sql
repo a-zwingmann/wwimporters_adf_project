@@ -6,10 +6,6 @@
 USE WideWorldImporters;
 GO
 
-IF SCHEMA_ID(N'Simulation') IS NULL
-    EXEC (N'CREATE SCHEMA Simulation AUTHORIZATION dbo;');
-GO
-
 CREATE OR ALTER PROCEDURE DataLoadSimulation.GenerateDailyOrders
     @NewOrderCount     int = 20,
     @UpdatedOrderCount int = 5 
