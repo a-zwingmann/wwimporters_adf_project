@@ -1,0 +1,27 @@
+{
+	"name": "ds_sqlserver_wwimporters_table",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_sqlserver_wwimporters",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"SchemaName": {
+				"type": "string"
+			},
+			"TableName": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "SqlServerTable",
+		"schema": [],
+		"typeProperties": {
+			"schema": "@dataset().SchemaName",
+			"table": {
+				"value": "@dataset().TableName",
+				"type": "Expression"
+			}
+		}
+	}
+}
