@@ -63,13 +63,22 @@
 								},
 								"waitOnCompletion": true,
 								"parameters": {
-									"SchemaName": "@item().SourceSchemaName",
-									"TableName": "@item().SourceTableName",
+									"SchemaName": {
+										"value": "@item().SourceSchemaName",
+										"type": "Expression"
+									},
+									"TableName": {
+										"value": "@item().SourceTableName",
+										"type": "Expression"
+									},
 									"LoadTableID": {
 										"value": "@item().LoadTableID",
 										"type": "Expression"
 									},
-									"LoadType": "@item().LoadType",
+									"LoadType": {
+										"value": "@item().LoadType",
+										"type": "Expression"
+									},
 									"WatermarkColumnName": {
 										"value": "@item().WatermarkColumnName",
 										"type": "Expression"
