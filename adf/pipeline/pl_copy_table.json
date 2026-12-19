@@ -63,11 +63,11 @@
 						"type": "DatasetReference",
 						"parameters": {
 							"FolderPath": {
-								"value": "@concat('wwi/', pipeline().parameters.TableName)\n",
+								"value": "@concat('wwi/', pipeline().parameters.SchemaName, '_', pipeline().parameters.TableName)",
 								"type": "Expression"
 							},
 							"FileName": {
-								"value": "@concat(pipeline().parameters.TableName, '.csv')\r\n",
+								"value": "@concat(pipeline().parameters.SchemaName, '_', pipeline().parameters.TableName, '.csv')\n",
 								"type": "Expression"
 							}
 						}
