@@ -8,6 +8,12 @@
 		"ls_adls_wwimporters_properties_typeProperties_url": {
 			"value": "https://stwwimportersdevgwc.dfs.core.windows.net/"
 		},
+		"ls_azuresql_wwimporters_properties_typeProperties_server": {
+			"value": "sql-wwimporters-dev-gwc.database.windows.net"
+		},
+		"ls_azuresql_wwimporters_properties_typeProperties_database": {
+			"value": "wwimporters"
+		},
 		"ls_keyvault_wwimporters_properties_typeProperties_baseUrl": {
 			"value": "https://kv-wwimporters-dev-gwc.vault.azure.net/"
 		},
