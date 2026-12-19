@@ -81,6 +81,18 @@
 			},
 			"TableName": {
 				"type": "string"
+			},
+			"LoadTableID": {
+				"type": "string"
+			},
+			"LoadType": {
+				"type": "string"
+			},
+			"WatermarkColumnName": {
+				"type": "string"
+			},
+			"WatermarkValue": {
+				"type": "string"
 			}
 		},
 		"annotations": []
