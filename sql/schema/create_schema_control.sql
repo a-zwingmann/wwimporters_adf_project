@@ -1,0 +1,3 @@
+IF SCHEMA_ID(N'control') IS NULL
+    EXEC (N'CREATE SCHEMA control AUTHORIZATION dbo;');
+GO
