@@ -1,0 +1,12 @@
+{
+	"name": "ds_azuresql_wwimporters_query",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_azuresql_wwimporters",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": []
+	}
+}
