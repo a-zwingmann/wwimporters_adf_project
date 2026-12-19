@@ -25,7 +25,8 @@
 				"folderPath": {
 					"value": "@dataset().FolderPath",
 					"type": "Expression"
-				}
+				},
+				"fileSystem": "raw"
 			},
 			"columnDelimiter": ",",
 			"escapeChar": "\\",
