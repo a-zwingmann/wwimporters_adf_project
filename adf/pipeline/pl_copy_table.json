@@ -102,7 +102,10 @@
 							"typeProperties": {
 								"source": {
 									"type": "SqlServerSource",
-									"sqlReaderQuery": "@concat('SELECT CONVERT(varchar(27), MAX([', pipeline().parameters.WatermarkColumnName, ']), 121) AS NewWatermarkValue FROM [', pipeline().parameters.SchemaName, '].[', pipeline().parameters.TableName, '];')",
+									"sqlReaderQuery": {
+										"value": "@concat('SELECT CONVERT(varchar(27), MAX([', pipeline().parameters.WatermarkColumnName, ']), 121) AS NewWatermarkValue FROM [', pipeline().parameters.SchemaName, '].[', pipeline().parameters.TableName, '];')",
+										"type": "Expression"
+									},
 									"queryTimeout": "02:00:00",
 									"partitionOption": "None"
 								},
@@ -142,7 +145,10 @@
 							"typeProperties": {
 								"source": {
 									"type": "SqlServerSource",
-									"sqlReaderQuery": "@concat('SELECT * FROM [', pipeline().parameters.SchemaName, '].[', pipeline().parameters.TableName, '] WHERE [', pipeline().parameters.WatermarkColumnName, '] > ''', pipeline().parameters.WatermarkValue, ''' AND [', pipeline().parameters.WatermarkColumnName, '] <= ''', activity('lookup_new_watermark').output.firstRow.NewWatermarkValue, ''';')",
+									"sqlReaderQuery": {
+										"value": "@concat('SELECT * FROM [', pipeline().parameters.SchemaName, '].[', pipeline().parameters.TableName, '] WHERE [', pipeline().parameters.WatermarkColumnName, '] > ''', pipeline().parameters.WatermarkValue, ''' AND [', pipeline().parameters.WatermarkColumnName, '] <= ''', activity('lookup_new_watermark').output.firstRow.NewWatermarkValue, ''';')",
+										"type": "Expression"
+									},
 									"queryTimeout": "02:00:00",
 									"partitionOption": "None"
 								},
@@ -217,11 +223,17 @@
 								"storedProcedureName": "[control].[SetWatermark]",
 								"storedProcedureParameters": {
 									"LoadTableID": {
-										"value": "@pipeline().parameters.LoadTableID",
+										"value": {
+											"value": "@pipeline().parameters.LoadTableID",
+											"type": "Expression"
+										},
 										"type": "Int32"
 									},
 									"WatermarkValue": {
-										"value": "@activity('lookup_new_watermark').output.firstRow.NewWatermarkValue",
+										"value": {
+											"value": "@activity('lookup_new_watermark').output.firstRow.NewWatermarkValue",
+											"type": "Expression"
+										},
 										"type": "String"
 									}
 								}
@@ -252,6 +264,12 @@
 				"type": "string"
 			},
 			"WatermarkValue": {
+				"type": "string"
+			},
+			"StageTableName": {
+				"type": "string"
+			},
+			"LoadProcedureName": {
 				"type": "string"
 			}
 		},
