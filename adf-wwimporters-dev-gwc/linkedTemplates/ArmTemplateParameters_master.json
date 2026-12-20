@@ -26,6 +26,9 @@
 		"ls_sqlserver_wwimporters_properties_typeProperties_userName": {
 			"value": "adf_wwi_reader"
 		},
+		"ls_http_ecb_properties_typeProperties_url": {
+			"value": "https://data-api.ecb.europa.eu/"
+		},
 		"containerUri": {
 			"value": ""
 		},
