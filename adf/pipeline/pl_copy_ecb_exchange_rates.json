@@ -5,7 +5,14 @@
 			{
 				"name": "ds_http_ecb_csv",
 				"type": "Copy",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "set_raw_file_name",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
 					"timeout": "0.12:00:00",
 					"retry": 0,
@@ -52,7 +59,7 @@
 						"type": "DatasetReference",
 						"parameters": {
 							"RelativeUrl": {
-								"value": "@concat('service/data/EXR/D.USD.EUR.SP00.A?format=csvdata&startPeriod=', if(empty(pipeline().parameters.StartDate), formatDateTime(addDays(pipeline().TriggerTime, -7), 'yyyy-MM-dd'), pipeline().parameters.StartDate))",
+								"value": "@concat('service/data/EXR/D.USD.EUR.SP00.A?format=csvdata&detail=dataonly&startPeriod=', if(empty(pipeline().parameters.StartDate), formatDateTime(addDays(pipeline().TriggerTime, -7), 'yyyy-MM-dd'), pipeline().parameters.StartDate))",
 								"type": "Expression"
 							}
 						}
@@ -63,19 +70,71 @@
 						"referenceName": "ds_adls_raw_csv",
 						"type": "DatasetReference",
 						"parameters": {
-							"FolderPath": "ecb/usd_eur",
+							"FolderPath": "ecb/exchange_rates",
 							"FileName": {
-								"value": "@concat(\n    'ecb_usd_eur_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)",
+								"value": "@variables('RawFileName')",
 								"type": "Expression"
 							}
 						}
 					}
 				]
+			},
+			{
+				"name": "set_raw_file_name",
+				"description": "",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "RawFileName",
+					"value": {
+						"value": "@concat('ecb_exchange_rates_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "execute_stage_and_load",
+				"type": "ExecutePipeline",
+				"dependsOn": [
+					{
+						"activity": "ds_http_ecb_csv",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "pl_stage_and_load",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true,
+					"parameters": {
+						"FolderPath": "ecb/exchange_rates",
+						"FileName": "@variables('RawFileName')",
+						"StageTableName": "EcbExchangeRates",
+						"LoadProcedureName": "target.LoadExchangeRate"
+					}
+				}
 			}
 		],
 		"parameters": {
 			"StartDate": {
 				"type": "string"
+			}
+		},
+		"variables": {
+			"RawFileName": {
+				"type": "String"
 			}
 		},
 		"annotations": []
