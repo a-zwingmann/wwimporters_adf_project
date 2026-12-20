@@ -1,0 +1,83 @@
+{
+	"name": "pl_copy_ecb_exchange_rates",
+	"properties": {
+		"activities": [
+			{
+				"name": "ds_http_ecb_csv",
+				"type": "Copy",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "DelimitedTextSource",
+						"storeSettings": {
+							"type": "HttpReadSettings",
+							"requestMethod": "GET"
+						},
+						"formatSettings": {
+							"type": "DelimitedTextReadSettings"
+						}
+					},
+					"sink": {
+						"type": "DelimitedTextSink",
+						"storeSettings": {
+							"type": "AzureBlobFSWriteSettings"
+						},
+						"formatSettings": {
+							"type": "DelimitedTextWriteSettings",
+							"quoteAllText": true,
+							"fileExtension": ".txt"
+						}
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"typeConversion": true,
+						"typeConversionSettings": {
+							"allowDataTruncation": true,
+							"treatBooleanAsNumber": false
+						}
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "ds_http_ecb_csv",
+						"type": "DatasetReference",
+						"parameters": {
+							"RelativeUrl": {
+								"value": "@concat('service/data/EXR/D.USD.EUR.SP00.A?format=csvdata&startPeriod=', if(empty(pipeline().parameters.StartDate), formatDateTime(addDays(pipeline().TriggerTime, -7), 'yyyy-MM-dd'), pipeline().parameters.StartDate))",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "ds_adls_raw_csv",
+						"type": "DatasetReference",
+						"parameters": {
+							"FolderPath": "ecb/usd_eur",
+							"FileName": {
+								"value": "@concat(\n    'ecb_usd_eur_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)",
+								"type": "Expression"
+							}
+						}
+					}
+				]
+			}
+		],
+		"parameters": {
+			"StartDate": {
+				"type": "string"
+			}
+		},
+		"annotations": []
+	}
+}
