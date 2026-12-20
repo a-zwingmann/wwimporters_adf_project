@@ -31,10 +31,6 @@
 						"preCopyScript": "@concat('TRUNCATE TABLE stage.[', pipeline().parameters.StageTableName, '];')",
 						"writeBehavior": "insert",
 						"sqlWriterUseTableLock": false,
-						"tableOption": {
-							"value": "@pipeline().parameters.StageTableName",
-							"type": "Expression"
-						},
 						"disableMetricsCollection": false
 					},
 					"enableStaging": false,
@@ -73,6 +69,8 @@
 			{
 				"name": "load_target",
 				"type": "SqlServerStoredProcedure",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "copy_raw_to_stage",
