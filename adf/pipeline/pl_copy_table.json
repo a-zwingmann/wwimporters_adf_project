@@ -91,6 +91,41 @@
 									}
 								}
 							]
+						},
+						{
+							"name": "execute_stage_and_load_full",
+							"type": "ExecutePipeline",
+							"dependsOn": [
+								{
+									"activity": "copy_table_to_raw_copy",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"pipeline": {
+									"referenceName": "pl_stage_and_load",
+									"type": "PipelineReference"
+								},
+								"waitOnCompletion": true,
+								"parameters": {
+									"FolderPath": {
+										"value": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
+										"type": "Expression"
+									},
+									"FileName": {
+										"value": "@variables('RawFileName')",
+										"type": "Expression"
+									},
+									"StageTableName": "@pipeline().parameters.StageTableName",
+									"LoadProcedureName": "@pipeline().parameters.LoadProcedureName"
+								}
+							}
 						}
 					],
 					"ifTrueActivities": [
@@ -212,7 +247,7 @@
 							"type": "SqlServerStoredProcedure",
 							"dependsOn": [
 								{
-									"activity": "copy_incremental",
+									"activity": "execute_stage_and_load_incremental",
 									"dependencyConditions": [
 										"Succeeded"
 									]
@@ -248,6 +283,38 @@
 							"linkedServiceName": {
 								"referenceName": "ls_azuresql_wwimporters",
 								"type": "LinkedServiceReference"
+							}
+						},
+						{
+							"name": "execute_stage_and_load_incremental",
+							"type": "ExecutePipeline",
+							"dependsOn": [
+								{
+									"activity": "copy_incremental",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"pipeline": {
+									"referenceName": "pl_stage_and_load",
+									"type": "PipelineReference"
+								},
+								"waitOnCompletion": true,
+								"parameters": {
+									"FolderPath": {
+										"value": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
+										"type": "Expression"
+									},
+									"FileName": "@variables('RawFileName')",
+									"StageTableName": "@pipeline().parameters.StageTableName",
+									"LoadProcedureName": "@pipeline().parameters.LoadProcedureName"
+								}
 							}
 						}
 					]
