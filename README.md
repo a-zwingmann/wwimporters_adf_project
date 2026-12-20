@@ -18,7 +18,7 @@ The goal is to learn Azure Data Factory by building something that works like a 
 | SQL Server 2025 (local) | Source system with WideWorldImporters; a SQL Agent job generates new and changed orders daily |
 | Self-hosted integration runtime | Connects Azure Data Factory to the local SQL Server, outbound only |
 | Azure Data Factory | Orchestration and data movement, connected to this repository via Git integration |
-| Azure Data Lake Storage Gen2 | Containers `raw`, `stage`, `target` |
+| Azure Data Lake Storage Gen2 | Containers `raw` |
 | Azure SQL Database | Control table (`control.LoadTable`), later stage and target tables |
 | Azure Key Vault | Password of the source SQL login |
 
