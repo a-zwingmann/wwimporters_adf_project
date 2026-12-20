@@ -1,0 +1,12 @@
+{
+	"name": "ls_http_ecb",
+	"properties": {
+		"annotations": [],
+		"type": "HttpServer",
+		"typeProperties": {
+			"url": "https://data-api.ecb.europa.eu/",
+			"enableServerCertificateValidation": true,
+			"authenticationType": "Anonymous"
+		}
+	}
+}
