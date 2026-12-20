@@ -53,7 +53,14 @@
 					{
 						"name": "if_incremental",
 						"type": "IfCondition",
-						"dependsOn": [],
+						"dependsOn": [
+							{
+								"activity": "set_raw_file_name",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
 						"userProperties": [],
 						"typeProperties": {
 							"expression": {
@@ -126,12 +133,47 @@
 													"type": "Expression"
 												},
 												"FileName": {
-													"value": "@concat(\n    toLower(pipeline().parameters.SchemaName), '_',\n    toLower(pipeline().parameters.TableName), '_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)\n",
+													"value": "@variables('RawFileName')\n",
 													"type": "Expression"
 												}
 											}
 										}
 									]
+								},
+								{
+									"name": "execute_stage_and_load_full",
+									"type": "ExecutePipeline",
+									"dependsOn": [
+										{
+											"activity": "copy_table_to_raw_copy",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"pipeline": {
+											"referenceName": "pl_stage_and_load",
+											"type": "PipelineReference"
+										},
+										"waitOnCompletion": true,
+										"parameters": {
+											"FolderPath": {
+												"value": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
+												"type": "Expression"
+											},
+											"FileName": {
+												"value": "@variables('RawFileName')",
+												"type": "Expression"
+											},
+											"StageTableName": "@pipeline().parameters.StageTableName",
+											"LoadProcedureName": "@pipeline().parameters.LoadProcedureName"
+										}
+									}
 								}
 							],
 							"ifTrueActivities": [
@@ -241,7 +283,7 @@
 											"parameters": {
 												"FolderPath": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
 												"FileName": {
-													"value": "@concat(\n    toLower(pipeline().parameters.SchemaName), '_',\n    toLower(pipeline().parameters.TableName), '_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)",
+													"value": "@variables('RawFileName')",
 													"type": "Expression"
 												}
 											}
@@ -253,7 +295,7 @@
 									"type": "SqlServerStoredProcedure",
 									"dependsOn": [
 										{
-											"activity": "copy_incremental",
+											"activity": "execute_stage_and_load_incremental",
 											"dependencyConditions": [
 												"Succeeded"
 											]
@@ -290,8 +332,54 @@
 										"referenceName": "ls_azuresql_wwimporters",
 										"type": "LinkedServiceReference"
 									}
+								},
+								{
+									"name": "execute_stage_and_load_incremental",
+									"type": "ExecutePipeline",
+									"dependsOn": [
+										{
+											"activity": "copy_incremental",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"pipeline": {
+											"referenceName": "pl_stage_and_load",
+											"type": "PipelineReference"
+										},
+										"waitOnCompletion": true,
+										"parameters": {
+											"FolderPath": {
+												"value": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
+												"type": "Expression"
+											},
+											"FileName": "@variables('RawFileName')",
+											"StageTableName": "@pipeline().parameters.StageTableName",
+											"LoadProcedureName": "@pipeline().parameters.LoadProcedureName"
+										}
+									}
 								}
 							]
+						}
+					},
+					{
+						"name": "set_raw_file_name",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "RawFileName",
+							"value": "@concat(toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName), '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')"
 						}
 					}
 				],
@@ -316,6 +404,17 @@
 					},
 					"WatermarkValue": {
 						"type": "string"
+					},
+					"StageTableName": {
+						"type": "string"
+					},
+					"LoadProcedureName": {
+						"type": "string"
+					}
+				},
+				"variables": {
+					"RawFileName": {
+						"type": "String"
 					}
 				},
 				"annotations": []
@@ -323,6 +422,7 @@
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/datasets/ds_sqlserver_wwimporters_table')]",
 				"[concat(variables('factoryId'), '/datasets/ds_adls_raw_csv')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_stage_and_load')]",
 				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_wwimporters')]"
 			]
 		},
@@ -347,7 +447,7 @@
 						"typeProperties": {
 							"source": {
 								"type": "AzureSqlSource",
-								"sqlReaderQuery": "SELECT SourceSchemaName,\r\n       SourceTableName,\r\n       LoadTableID,\r\n       LoadType,\r\n       WatermarkColumnName,\r\n       CONVERT(varchar(27), COALESCE(WatermarkValue, '1900-01-01'), 121) AS WatermarkValue\r\nFROM   control.LoadTable\r\nWHERE  IsActive = 1;",
+								"sqlReaderQuery": "SELECT LoadTableID, SourceSchemaName, SourceTableName, LoadType,\r\n       WatermarkColumnName,\r\n       CONVERT(varchar(27), COALESCE(WatermarkValue, '1900-01-01'), 121) AS WatermarkValue,\r\n       StageTableName, LoadProcedureName\r\nFROM control.LoadTable\r\nWHERE IsActive = 1;",
 								"queryTimeout": "02:00:00",
 								"partitionOption": "None"
 							},
@@ -417,7 +517,9 @@
 											"WatermarkValue": {
 												"value": "@item().WatermarkValue",
 												"type": "Expression"
-											}
+											},
+											"StageTableName": "@item().StageTableName",
+											"LoadProcedureName": "@item().LoadProcedureName"
 										}
 									}
 								}
