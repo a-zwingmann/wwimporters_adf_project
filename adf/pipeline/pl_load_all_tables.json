@@ -17,7 +17,7 @@
 				"typeProperties": {
 					"source": {
 						"type": "AzureSqlSource",
-						"sqlReaderQuery": "SELECT SourceSchemaName,\r\n       SourceTableName,\r\n       LoadTableID,\r\n       LoadType,\r\n       WatermarkColumnName,\r\n       CONVERT(varchar(27), COALESCE(WatermarkValue, '1900-01-01'), 121) AS WatermarkValue\r\nFROM   control.LoadTable\r\nWHERE  IsActive = 1;",
+						"sqlReaderQuery": "SELECT LoadTableID, SourceSchemaName, SourceTableName, LoadType,\r\n       WatermarkColumnName,\r\n       CONVERT(varchar(27), COALESCE(WatermarkValue, '1900-01-01'), 121) AS WatermarkValue,\r\n       StageTableName, LoadProcedureName\r\nFROM control.LoadTable\r\nWHERE IsActive = 1;",
 						"queryTimeout": "02:00:00",
 						"partitionOption": "None"
 					},
@@ -86,7 +86,9 @@
 									"WatermarkValue": {
 										"value": "@item().WatermarkValue",
 										"type": "Expression"
-									}
+									},
+									"StageTableName": "@item().StageTableName",
+									"LoadProcedureName": "@item().LoadProcedureName"
 								}
 							}
 						}
