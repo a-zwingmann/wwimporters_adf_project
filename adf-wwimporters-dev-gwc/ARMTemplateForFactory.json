@@ -19,6 +19,10 @@
 			"type": "string",
 			"defaultValue": "wwimporters"
 		},
+		"ls_http_ecb_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://data-api.ecb.europa.eu/"
+		},
 		"ls_keyvault_wwimporters_properties_typeProperties_baseUrl": {
 			"type": "string",
 			"defaultValue": "https://kv-wwimporters-dev-gwc.vault.azure.net/"
@@ -34,16 +38,104 @@
 		"ls_sqlserver_wwimporters_properties_typeProperties_userName": {
 			"type": "string",
 			"defaultValue": "adf_wwi_reader"
-		},
-		"ls_http_ecb_properties_typeProperties_url": {
-			"type": "string",
-			"defaultValue": "https://data-api.ecb.europa.eu/"
 		}
 	},
 	"variables": {
 		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
 	},
 	"resources": [
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_copy_ecb_exchange_rates')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "ds_http_ecb_csv",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "DelimitedTextSource",
+								"storeSettings": {
+									"type": "HttpReadSettings",
+									"requestMethod": "GET"
+								},
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings"
+								}
+							},
+							"sink": {
+								"type": "DelimitedTextSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "DelimitedTextWriteSettings",
+									"quoteAllText": true,
+									"fileExtension": ".txt"
+								}
+							},
+							"enableStaging": false,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_http_ecb_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"RelativeUrl": {
+										"value": "@concat('service/data/EXR/D.USD.EUR.SP00.A?format=csvdata&startPeriod=', if(empty(pipeline().parameters.StartDate), formatDateTime(addDays(pipeline().TriggerTime, -7), 'yyyy-MM-dd'), pipeline().parameters.StartDate))",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_adls_raw_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"FolderPath": "ecb/usd_eur",
+									"FileName": {
+										"value": "@concat(\n    'ecb_usd_eur_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"StartDate": {
+						"type": "string"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_http_ecb_csv')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adls_raw_csv')]"
+			]
+		},
 		{
 			"name": "[concat(parameters('factoryName'), '/pl_copy_table')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
@@ -170,8 +262,14 @@
 												"value": "@variables('RawFileName')",
 												"type": "Expression"
 											},
-											"StageTableName": "@pipeline().parameters.StageTableName",
-											"LoadProcedureName": "@pipeline().parameters.LoadProcedureName"
+											"StageTableName": {
+												"value": "@pipeline().parameters.StageTableName",
+												"type": "Expression"
+											},
+											"LoadProcedureName": {
+												"value": "@pipeline().parameters.LoadProcedureName",
+												"type": "Expression"
+											}
 										}
 									}
 								}
@@ -359,9 +457,18 @@
 												"value": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
 												"type": "Expression"
 											},
-											"FileName": "@variables('RawFileName')",
-											"StageTableName": "@pipeline().parameters.StageTableName",
-											"LoadProcedureName": "@pipeline().parameters.LoadProcedureName"
+											"FileName": {
+												"value": "@variables('RawFileName')",
+												"type": "Expression"
+											},
+											"StageTableName": {
+												"value": "@pipeline().parameters.StageTableName",
+												"type": "Expression"
+											},
+											"LoadProcedureName": {
+												"value": "@pipeline().parameters.LoadProcedureName",
+												"type": "Expression"
+											}
 										}
 									}
 								}
@@ -379,7 +486,10 @@
 						"userProperties": [],
 						"typeProperties": {
 							"variableName": "RawFileName",
-							"value": "@concat(toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName), '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')"
+							"value": {
+								"value": "@concat(toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName), '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')",
+								"type": "Expression"
+							}
 						}
 					}
 				],
@@ -518,8 +628,14 @@
 												"value": "@item().WatermarkValue",
 												"type": "Expression"
 											},
-											"StageTableName": "@item().StageTableName",
-											"LoadProcedureName": "@item().LoadProcedureName"
+											"StageTableName": {
+												"value": "@item().StageTableName",
+												"type": "Expression"
+											},
+											"LoadProcedureName": {
+												"value": "@item().LoadProcedureName",
+												"type": "Expression"
+											}
 										}
 									}
 								}
@@ -535,353 +651,6 @@
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/datasets/ds_azuresql_wwimporters_query')]",
 				"[concat(variables('factoryId'), '/pipelines/pl_copy_table')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_adls_raw_csv')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_adls_wwimporters",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"FolderPath": {
-						"type": "string"
-					},
-					"FileName": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "DelimitedText",
-				"typeProperties": {
-					"location": {
-						"type": "AzureBlobFSLocation",
-						"fileName": {
-							"value": "@dataset().FileName",
-							"type": "Expression"
-						},
-						"folderPath": {
-							"value": "@dataset().FolderPath",
-							"type": "Expression"
-						},
-						"fileSystem": "raw"
-					},
-					"columnDelimiter": ",",
-					"escapeChar": "\\",
-					"firstRowAsHeader": true,
-					"quoteChar": "\""
-				},
-				"schema": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_adls_wwimporters')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_azuresql_wwimporters_query')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_azuresql_wwimporters",
-					"type": "LinkedServiceReference"
-				},
-				"annotations": [],
-				"type": "AzureSqlTable",
-				"schema": [],
-				"typeProperties": {}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_wwimporters')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_sqlserver_wwimporters_table')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_sqlserver_wwimporters",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"SchemaName": {
-						"type": "string"
-					},
-					"TableName": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "SqlServerTable",
-				"schema": [],
-				"typeProperties": {
-					"schema": {
-						"value": "@dataset().SchemaName",
-						"type": "Expression"
-					},
-					"table": {
-						"value": "@dataset().TableName",
-						"type": "Expression"
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_sqlserver_wwimporters')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ls_adls_wwimporters')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"type": "AzureBlobFS",
-				"typeProperties": {
-					"url": "[parameters('ls_adls_wwimporters_properties_typeProperties_url')]"
-				}
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ls_azuresql_wwimporters')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"type": "AzureSqlDatabase",
-				"typeProperties": {
-					"server": "[parameters('ls_azuresql_wwimporters_properties_typeProperties_server')]",
-					"database": "[parameters('ls_azuresql_wwimporters_properties_typeProperties_database')]",
-					"encrypt": "mandatory",
-					"trustServerCertificate": false,
-					"authenticationType": "SystemAssignedManagedIdentity"
-				}
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ls_keyvault_wwimporters')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"type": "AzureKeyVault",
-				"typeProperties": {
-					"baseUrl": "[parameters('ls_keyvault_wwimporters_properties_typeProperties_baseUrl')]"
-				}
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ls_sqlserver_wwimporters')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"type": "SqlServer",
-				"typeProperties": {
-					"server": "[parameters('ls_sqlserver_wwimporters_properties_typeProperties_server')]",
-					"database": "[parameters('ls_sqlserver_wwimporters_properties_typeProperties_database')]",
-					"encrypt": "mandatory",
-					"trustServerCertificate": true,
-					"authenticationType": "SQL",
-					"userName": "[parameters('ls_sqlserver_wwimporters_properties_typeProperties_userName')]",
-					"password": {
-						"type": "AzureKeyVaultSecret",
-						"store": {
-							"referenceName": "ls_keyvault_wwimporters",
-							"type": "LinkedServiceReference"
-						},
-						"secretName": "sql-adf-wwi-reader-pwd"
-					}
-				},
-				"connectVia": {
-					"referenceName": "ir-selfhosted-local",
-					"type": "IntegrationRuntimeReference"
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/integrationRuntimes/ir-selfhosted-local')]",
-				"[concat(variables('factoryId'), '/linkedServices/ls_keyvault_wwimporters')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ir-selfhosted-local')]",
-			"type": "Microsoft.DataFactory/factories/integrationRuntimes",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"type": "SelfHosted",
-				"typeProperties": {}
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ls_http_ecb')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"type": "HttpServer",
-				"typeProperties": {
-					"url": "[parameters('ls_http_ecb_properties_typeProperties_url')]",
-					"enableServerCertificateValidation": true,
-					"authenticationType": "Anonymous"
-				}
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_http_ecb_csv')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_http_ecb",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"RelativeUrl": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "DelimitedText",
-				"typeProperties": {
-					"location": {
-						"type": "HttpServerLocation",
-						"relativeUrl": "@dataset().RelativeUrl"
-					},
-					"columnDelimiter": ",",
-					"escapeChar": "\\",
-					"firstRowAsHeader": true,
-					"quoteChar": "\""
-				},
-				"schema": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_http_ecb')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_copy_ecb_exchange_rates')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "ds_http_ecb_csv",
-						"type": "Copy",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "DelimitedTextSource",
-								"storeSettings": {
-									"type": "HttpReadSettings",
-									"requestMethod": "GET"
-								},
-								"formatSettings": {
-									"type": "DelimitedTextReadSettings"
-								}
-							},
-							"sink": {
-								"type": "DelimitedTextSink",
-								"storeSettings": {
-									"type": "AzureBlobFSWriteSettings"
-								},
-								"formatSettings": {
-									"type": "DelimitedTextWriteSettings",
-									"quoteAllText": true,
-									"fileExtension": ".txt"
-								}
-							},
-							"enableStaging": false,
-							"translator": {
-								"type": "TabularTranslator",
-								"typeConversion": true,
-								"typeConversionSettings": {
-									"allowDataTruncation": true,
-									"treatBooleanAsNumber": false
-								}
-							}
-						},
-						"inputs": [
-							{
-								"referenceName": "ds_http_ecb_csv",
-								"type": "DatasetReference",
-								"parameters": {
-									"RelativeUrl": {
-										"value": "@concat('service/data/EXR/D.USD.EUR.SP00.A?format=csvdata&startPeriod=', if(empty(pipeline().parameters.StartDate), formatDateTime(addDays(pipeline().TriggerTime, -7), 'yyyy-MM-dd'), pipeline().parameters.StartDate))",
-										"type": "Expression"
-									}
-								}
-							}
-						],
-						"outputs": [
-							{
-								"referenceName": "ds_adls_raw_csv",
-								"type": "DatasetReference",
-								"parameters": {
-									"FolderPath": "ecb/usd_eur",
-									"FileName": {
-										"value": "@concat(\n    'ecb_usd_eur_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)",
-										"type": "Expression"
-									}
-								}
-							}
-						]
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"StartDate": {
-						"type": "string"
-					}
-				},
-				"annotations": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_http_ecb_csv')]",
-				"[concat(variables('factoryId'), '/datasets/ds_adls_raw_csv')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_azuresql_wwimporters_stage')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_azuresql_wwimporters",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"TableName": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "AzureSqlTable",
-				"schema": [],
-				"typeProperties": {
-					"schema": "stage",
-					"table": "@dataset().TableName"
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_wwimporters')]"
 			]
 		},
 		{
@@ -916,7 +685,10 @@
 							},
 							"sink": {
 								"type": "AzureSqlSink",
-								"preCopyScript": "@concat('TRUNCATE TABLE stage.[', pipeline().parameters.StageTableName, '];')",
+								"preCopyScript": {
+									"value": "@concat('TRUNCATE TABLE stage.[', pipeline().parameters.StageTableName, '];')",
+									"type": "Expression"
+								},
 								"writeBehavior": "insert",
 								"sqlWriterUseTableLock": false,
 								"disableMetricsCollection": false
@@ -1015,6 +787,267 @@
 				"[concat(variables('factoryId'), '/datasets/ds_azuresql_wwimporters_stage')]",
 				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_wwimporters')]"
 			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adls_raw_csv')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_wwimporters",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"FolderPath": {
+						"type": "string"
+					},
+					"FileName": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().FileName",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@dataset().FolderPath",
+							"type": "Expression"
+						},
+						"fileSystem": "raw"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_wwimporters')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_azuresql_wwimporters_query')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_azuresql_wwimporters",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_wwimporters')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_azuresql_wwimporters_stage')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_azuresql_wwimporters",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"TableName": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "stage",
+					"table": {
+						"value": "@dataset().TableName",
+						"type": "Expression"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_wwimporters')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_http_ecb_csv')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_http_ecb",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"RelativeUrl": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "HttpServerLocation",
+						"relativeUrl": {
+							"value": "@dataset().RelativeUrl",
+							"type": "Expression"
+						}
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_http_ecb')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_sqlserver_wwimporters_table')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sqlserver_wwimporters",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"SchemaName": {
+						"type": "string"
+					},
+					"TableName": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "SqlServerTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": {
+						"value": "@dataset().SchemaName",
+						"type": "Expression"
+					},
+					"table": {
+						"value": "@dataset().TableName",
+						"type": "Expression"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sqlserver_wwimporters')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_adls_wwimporters')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureBlobFS",
+				"typeProperties": {
+					"url": "[parameters('ls_adls_wwimporters_properties_typeProperties_url')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_azuresql_wwimporters')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureSqlDatabase",
+				"typeProperties": {
+					"server": "[parameters('ls_azuresql_wwimporters_properties_typeProperties_server')]",
+					"database": "[parameters('ls_azuresql_wwimporters_properties_typeProperties_database')]",
+					"encrypt": "mandatory",
+					"trustServerCertificate": false,
+					"authenticationType": "SystemAssignedManagedIdentity"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_http_ecb')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "HttpServer",
+				"typeProperties": {
+					"url": "[parameters('ls_http_ecb_properties_typeProperties_url')]",
+					"enableServerCertificateValidation": true,
+					"authenticationType": "Anonymous"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_keyvault_wwimporters')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureKeyVault",
+				"typeProperties": {
+					"baseUrl": "[parameters('ls_keyvault_wwimporters_properties_typeProperties_baseUrl')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_sqlserver_wwimporters')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "SqlServer",
+				"typeProperties": {
+					"server": "[parameters('ls_sqlserver_wwimporters_properties_typeProperties_server')]",
+					"database": "[parameters('ls_sqlserver_wwimporters_properties_typeProperties_database')]",
+					"encrypt": "mandatory",
+					"trustServerCertificate": true,
+					"authenticationType": "SQL",
+					"userName": "[parameters('ls_sqlserver_wwimporters_properties_typeProperties_userName')]",
+					"password": {
+						"type": "AzureKeyVaultSecret",
+						"store": {
+							"referenceName": "ls_keyvault_wwimporters",
+							"type": "LinkedServiceReference"
+						},
+						"secretName": "sql-adf-wwi-reader-pwd"
+					}
+				},
+				"connectVia": {
+					"referenceName": "ir-selfhosted-local",
+					"type": "IntegrationRuntimeReference"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/integrationRuntimes/ir-selfhosted-local')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_keyvault_wwimporters')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ir-selfhosted-local')]",
+			"type": "Microsoft.DataFactory/factories/integrationRuntimes",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"type": "SelfHosted",
+				"typeProperties": {}
+			},
+			"dependsOn": []
 		}
 	]
 }

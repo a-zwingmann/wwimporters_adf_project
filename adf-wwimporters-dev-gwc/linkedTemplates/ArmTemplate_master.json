@@ -19,6 +19,10 @@
 			"type": "string",
 			"defaultValue": "wwimporters"
 		},
+		"ls_http_ecb_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://data-api.ecb.europa.eu/"
+		},
 		"ls_keyvault_wwimporters_properties_typeProperties_baseUrl": {
 			"type": "string",
 			"defaultValue": "https://kv-wwimporters-dev-gwc.vault.azure.net/"
@@ -34,10 +38,6 @@
 		"ls_sqlserver_wwimporters_properties_typeProperties_userName": {
 			"type": "string",
 			"defaultValue": "adf_wwi_reader"
-		},
-		"ls_http_ecb_properties_typeProperties_url": {
-			"type": "string",
-			"defaultValue": "https://data-api.ecb.europa.eu/"
 		},
 		"containerUri": {
 			"type": "string",
@@ -75,11 +75,11 @@
 					"ls_azuresql_wwimporters_properties_typeProperties_database": {
 						"value": "[parameters('ls_azuresql_wwimporters_properties_typeProperties_database')]"
 					},
-					"ls_keyvault_wwimporters_properties_typeProperties_baseUrl": {
-						"value": "[parameters('ls_keyvault_wwimporters_properties_typeProperties_baseUrl')]"
-					},
 					"ls_http_ecb_properties_typeProperties_url": {
 						"value": "[parameters('ls_http_ecb_properties_typeProperties_url')]"
+					},
+					"ls_keyvault_wwimporters_properties_typeProperties_baseUrl": {
+						"value": "[parameters('ls_keyvault_wwimporters_properties_typeProperties_baseUrl')]"
 					},
 					"ls_sqlserver_wwimporters_properties_typeProperties_server": {
 						"value": "[parameters('ls_sqlserver_wwimporters_properties_typeProperties_server')]"

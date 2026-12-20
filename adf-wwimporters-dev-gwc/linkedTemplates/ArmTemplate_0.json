@@ -19,13 +19,13 @@
 			"type": "string",
 			"defaultValue": "wwimporters"
 		},
-		"ls_keyvault_wwimporters_properties_typeProperties_baseUrl": {
-			"type": "string",
-			"defaultValue": "https://kv-wwimporters-dev-gwc.vault.azure.net/"
-		},
 		"ls_http_ecb_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://data-api.ecb.europa.eu/"
+		},
+		"ls_keyvault_wwimporters_properties_typeProperties_baseUrl": {
+			"type": "string",
+			"defaultValue": "https://kv-wwimporters-dev-gwc.vault.azure.net/"
 		},
 		"ls_sqlserver_wwimporters_properties_typeProperties_server": {
 			"type": "string",
@@ -75,6 +75,21 @@
 			"dependsOn": []
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ls_http_ecb')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "HttpServer",
+				"typeProperties": {
+					"url": "[parameters('ls_http_ecb_properties_typeProperties_url')]",
+					"enableServerCertificateValidation": true,
+					"authenticationType": "Anonymous"
+				}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ls_keyvault_wwimporters')]",
 			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
@@ -94,21 +109,6 @@
 			"properties": {
 				"type": "SelfHosted",
 				"typeProperties": {}
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ls_http_ecb')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"type": "HttpServer",
-				"typeProperties": {
-					"url": "[parameters('ls_http_ecb_properties_typeProperties_url')]",
-					"enableServerCertificateValidation": true,
-					"authenticationType": "Anonymous"
-				}
 			},
 			"dependsOn": []
 		},
@@ -174,6 +174,70 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ds_azuresql_wwimporters_stage')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_azuresql_wwimporters",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"TableName": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "stage",
+					"table": {
+						"value": "@dataset().TableName",
+						"type": "Expression"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_wwimporters')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_http_ecb_csv')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_http_ecb",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"RelativeUrl": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "HttpServerLocation",
+						"relativeUrl": {
+							"value": "@dataset().RelativeUrl",
+							"type": "Expression"
+						}
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_http_ecb')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ls_sqlserver_wwimporters')]",
 			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
@@ -204,99 +268,6 @@
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/integrationRuntimes/ir-selfhosted-local')]",
 				"[concat(variables('factoryId'), '/linkedServices/ls_keyvault_wwimporters')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_http_ecb_csv')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_http_ecb",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"RelativeUrl": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "DelimitedText",
-				"typeProperties": {
-					"location": {
-						"type": "HttpServerLocation",
-						"relativeUrl": "@dataset().RelativeUrl"
-					},
-					"columnDelimiter": ",",
-					"escapeChar": "\\",
-					"firstRowAsHeader": true,
-					"quoteChar": "\""
-				},
-				"schema": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_http_ecb')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_azuresql_wwimporters_stage')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_azuresql_wwimporters",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"TableName": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "AzureSqlTable",
-				"schema": [],
-				"typeProperties": {
-					"schema": "stage",
-					"table": "@dataset().TableName"
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_wwimporters')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_sqlserver_wwimporters_table')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_sqlserver_wwimporters",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"SchemaName": {
-						"type": "string"
-					},
-					"TableName": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "SqlServerTable",
-				"schema": [],
-				"typeProperties": {
-					"schema": {
-						"value": "@dataset().SchemaName",
-						"type": "Expression"
-					},
-					"table": {
-						"value": "@dataset().TableName",
-						"type": "Expression"
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_sqlserver_wwimporters')]"
 			]
 		},
 		{
@@ -423,7 +394,10 @@
 							},
 							"sink": {
 								"type": "AzureSqlSink",
-								"preCopyScript": "@concat('TRUNCATE TABLE stage.[', pipeline().parameters.StageTableName, '];')",
+								"preCopyScript": {
+									"value": "@concat('TRUNCATE TABLE stage.[', pipeline().parameters.StageTableName, '];')",
+									"type": "Expression"
+								},
 								"writeBehavior": "insert",
 								"sqlWriterUseTableLock": false,
 								"disableMetricsCollection": false
@@ -521,6 +495,41 @@
 				"[concat(variables('factoryId'), '/datasets/ds_adls_raw_csv')]",
 				"[concat(variables('factoryId'), '/datasets/ds_azuresql_wwimporters_stage')]",
 				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_wwimporters')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_sqlserver_wwimporters_table')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sqlserver_wwimporters",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"SchemaName": {
+						"type": "string"
+					},
+					"TableName": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "SqlServerTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": {
+						"value": "@dataset().SchemaName",
+						"type": "Expression"
+					},
+					"table": {
+						"value": "@dataset().TableName",
+						"type": "Expression"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sqlserver_wwimporters')]"
 			]
 		},
 		{
@@ -649,8 +658,14 @@
 												"value": "@variables('RawFileName')",
 												"type": "Expression"
 											},
-											"StageTableName": "@pipeline().parameters.StageTableName",
-											"LoadProcedureName": "@pipeline().parameters.LoadProcedureName"
+											"StageTableName": {
+												"value": "@pipeline().parameters.StageTableName",
+												"type": "Expression"
+											},
+											"LoadProcedureName": {
+												"value": "@pipeline().parameters.LoadProcedureName",
+												"type": "Expression"
+											}
 										}
 									}
 								}
@@ -838,9 +853,18 @@
 												"value": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
 												"type": "Expression"
 											},
-											"FileName": "@variables('RawFileName')",
-											"StageTableName": "@pipeline().parameters.StageTableName",
-											"LoadProcedureName": "@pipeline().parameters.LoadProcedureName"
+											"FileName": {
+												"value": "@variables('RawFileName')",
+												"type": "Expression"
+											},
+											"StageTableName": {
+												"value": "@pipeline().parameters.StageTableName",
+												"type": "Expression"
+											},
+											"LoadProcedureName": {
+												"value": "@pipeline().parameters.LoadProcedureName",
+												"type": "Expression"
+											}
 										}
 									}
 								}
@@ -858,7 +882,10 @@
 						"userProperties": [],
 						"typeProperties": {
 							"variableName": "RawFileName",
-							"value": "@concat(toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName), '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')"
+							"value": {
+								"value": "@concat(toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName), '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')",
+								"type": "Expression"
+							}
 						}
 					}
 				],
@@ -997,8 +1024,14 @@
 												"value": "@item().WatermarkValue",
 												"type": "Expression"
 											},
-											"StageTableName": "@item().StageTableName",
-											"LoadProcedureName": "@item().LoadProcedureName"
+											"StageTableName": {
+												"value": "@item().StageTableName",
+												"type": "Expression"
+											},
+											"LoadProcedureName": {
+												"value": "@item().LoadProcedureName",
+												"type": "Expression"
+											}
 										}
 									}
 								}
