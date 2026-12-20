@@ -62,7 +62,13 @@
 				"outputs": [
 					{
 						"referenceName": "ds_azuresql_wwimporters_stage",
-						"type": "DatasetReference"
+						"type": "DatasetReference",
+						"parameters": {
+							"TableName": {
+								"value": "@pipeline().parameters.StageTableName",
+								"type": "Expression"
+							}
+						}
 					}
 				]
 			},
