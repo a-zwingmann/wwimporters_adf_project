@@ -70,7 +70,7 @@
 						"referenceName": "ds_adls_raw_csv",
 						"type": "DatasetReference",
 						"parameters": {
-							"FolderPath": "ecb/usd_eur",
+							"FolderPath": "ecb/exchange_rates",
 							"FileName": {
 								"value": "@variables('RawFileName')",
 								"type": "Expression"
@@ -91,7 +91,10 @@
 				"userProperties": [],
 				"typeProperties": {
 					"variableName": "RawFileName",
-					"value": "@concat('ecb_usd_eur_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')"
+					"value": {
+						"value": "@concat('ecb_exchange_rates_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')",
+						"type": "Expression"
+					}
 				}
 			},
 			{
@@ -116,7 +119,7 @@
 					},
 					"waitOnCompletion": true,
 					"parameters": {
-						"FolderPath": "ecb/usd_eur",
+						"FolderPath": "ecb/exchange_rates",
 						"FileName": "@variables('RawFileName')",
 						"StageTableName": "EcbExchangeRates",
 						"LoadProcedureName": "target.LoadExchangeRate"
