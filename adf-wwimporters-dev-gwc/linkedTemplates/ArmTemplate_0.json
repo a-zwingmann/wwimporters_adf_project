@@ -271,98 +271,6 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/pl_copy_ecb_exchange_rates')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "ds_http_ecb_csv",
-						"type": "Copy",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "DelimitedTextSource",
-								"storeSettings": {
-									"type": "HttpReadSettings",
-									"requestMethod": "GET"
-								},
-								"formatSettings": {
-									"type": "DelimitedTextReadSettings"
-								}
-							},
-							"sink": {
-								"type": "DelimitedTextSink",
-								"storeSettings": {
-									"type": "AzureBlobFSWriteSettings"
-								},
-								"formatSettings": {
-									"type": "DelimitedTextWriteSettings",
-									"quoteAllText": true,
-									"fileExtension": ".txt"
-								}
-							},
-							"enableStaging": false,
-							"translator": {
-								"type": "TabularTranslator",
-								"typeConversion": true,
-								"typeConversionSettings": {
-									"allowDataTruncation": true,
-									"treatBooleanAsNumber": false
-								}
-							}
-						},
-						"inputs": [
-							{
-								"referenceName": "ds_http_ecb_csv",
-								"type": "DatasetReference",
-								"parameters": {
-									"RelativeUrl": {
-										"value": "@concat('service/data/EXR/D.USD.EUR.SP00.A?format=csvdata&startPeriod=', if(empty(pipeline().parameters.StartDate), formatDateTime(addDays(pipeline().TriggerTime, -7), 'yyyy-MM-dd'), pipeline().parameters.StartDate))",
-										"type": "Expression"
-									}
-								}
-							}
-						],
-						"outputs": [
-							{
-								"referenceName": "ds_adls_raw_csv",
-								"type": "DatasetReference",
-								"parameters": {
-									"FolderPath": "ecb/usd_eur",
-									"FileName": {
-										"value": "@concat(\n    'ecb_usd_eur_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)",
-										"type": "Expression"
-									}
-								}
-							}
-						]
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"StartDate": {
-						"type": "string"
-					}
-				},
-				"annotations": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_http_ecb_csv')]",
-				"[concat(variables('factoryId'), '/datasets/ds_adls_raw_csv')]"
-			]
-		},
-		{
 			"name": "[concat(parameters('factoryName'), '/pl_stage_and_load')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -530,6 +438,158 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_sqlserver_wwimporters')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_copy_ecb_exchange_rates')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "ds_http_ecb_csv",
+						"type": "Copy",
+						"dependsOn": [
+							{
+								"activity": "set_raw_file_name",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "DelimitedTextSource",
+								"storeSettings": {
+									"type": "HttpReadSettings",
+									"requestMethod": "GET"
+								},
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings"
+								}
+							},
+							"sink": {
+								"type": "DelimitedTextSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "DelimitedTextWriteSettings",
+									"quoteAllText": true,
+									"fileExtension": ".txt"
+								}
+							},
+							"enableStaging": false,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_http_ecb_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"RelativeUrl": {
+										"value": "@concat('service/data/EXR/D.USD.EUR.SP00.A?format=csvdata&detail=dataonly&startPeriod=', if(empty(pipeline().parameters.StartDate), formatDateTime(addDays(pipeline().TriggerTime, -7), 'yyyy-MM-dd'), pipeline().parameters.StartDate))",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_adls_raw_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"FolderPath": "ecb/exchange_rates",
+									"FileName": {
+										"value": "@variables('RawFileName')",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					},
+					{
+						"name": "set_raw_file_name",
+						"description": "",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "RawFileName",
+							"value": {
+								"value": "@concat('ecb_exchange_rates_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "execute_stage_and_load",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "ds_http_ecb_csv",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl_stage_and_load",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"FolderPath": "ecb/exchange_rates",
+								"FileName": "@variables('RawFileName')",
+								"StageTableName": "EcbExchangeRates",
+								"LoadProcedureName": "target.LoadExchangeRate"
+							}
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"StartDate": {
+						"type": "string"
+					}
+				},
+				"variables": {
+					"RawFileName": {
+						"type": "String"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_http_ecb_csv')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adls_raw_csv')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_stage_and_load')]"
 			]
 		},
 		{
