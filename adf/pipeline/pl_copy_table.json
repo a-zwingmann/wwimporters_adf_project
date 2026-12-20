@@ -5,7 +5,14 @@
 			{
 				"name": "if_incremental",
 				"type": "IfCondition",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "set_raw_file_name",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"userProperties": [],
 				"typeProperties": {
 					"expression": {
@@ -78,7 +85,7 @@
 											"type": "Expression"
 										},
 										"FileName": {
-											"value": "@concat(\n    toLower(pipeline().parameters.SchemaName), '_',\n    toLower(pipeline().parameters.TableName), '_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)\n",
+											"value": "@variables('RawFileName')\n",
 											"type": "Expression"
 										}
 									}
@@ -193,7 +200,7 @@
 									"parameters": {
 										"FolderPath": "@concat('wwi/', toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName))",
 										"FileName": {
-											"value": "@concat(\n    toLower(pipeline().parameters.SchemaName), '_',\n    toLower(pipeline().parameters.TableName), '_',\n    formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'),\n    '.csv'\n)",
+											"value": "@variables('RawFileName')",
 											"type": "Expression"
 										}
 									}
@@ -245,6 +252,20 @@
 						}
 					]
 				}
+			},
+			{
+				"name": "set_raw_file_name",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "RawFileName",
+					"value": "@concat(toLower(pipeline().parameters.SchemaName), '_', toLower(pipeline().parameters.TableName), '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMdd_HHmmss'), '.csv')"
+				}
 			}
 		],
 		"parameters": {
@@ -271,6 +292,11 @@
 			},
 			"LoadProcedureName": {
 				"type": "string"
+			}
+		},
+		"variables": {
+			"RawFileName": {
+				"type": "String"
 			}
 		},
 		"annotations": []
